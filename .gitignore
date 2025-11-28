@@ -1,0 +1,9 @@
+*.cache/
+*.hw/
+*.sim/
+*.ip_user_files/
+*.runs/
+*.jou
+*.log
+*.dcp
+.Xil/
