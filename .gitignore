@@ -1,9 +1,20 @@
+# Archivos de bitacora (Logs)
+*.jou
+*.log
+*.str
+dfx_runtime.txt
+
+# Carpetas temporales de Vivado (PESADAS)
+.Xil/
+project_*/
 *.cache/
 *.hw/
 *.sim/
 *.ip_user_files/
 *.runs/
-*.jou
-*.log
+
+# Archivos de salida de compilacion
 *.dcp
-.Xil/
+*.bit
+*.bin
+*.wdb
