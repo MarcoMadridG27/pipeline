@@ -49,17 +49,17 @@ module fp_core32(
     special_res_comb   = 32'h7FC0_0000; 
     special_flags_comb = 5'b00000;
 
-    if (a_is_nan || b_is_nan) begin
+    if (a_is_nan || b_is_nan) begin // Si ambos son NAN
       take_special = 1'b1; special_flags_comb = 5'b10000; 
     end
-    else if (op==3'b011 && b_is_zero) begin
+    else if (op==3'b011 && b_is_zero) begin // Si es division y b es 0 
       take_special = 1'b1; special_res_comb = {sa^sb, 8'hFF, 23'd0}; special_flags_comb = 5'b01000;
     end
-    else if ((a_is_inf && b_is_zero) || (a_is_zero && b_is_inf)) begin
+    else if ((a_is_inf && b_is_zero) || (a_is_zero && b_is_inf)) begin // a = inf b = 0, o viceversa = NAN
       if (op==3'b010) begin take_special = 1'b1; special_flags_comb = 5'b10000; end
     end
-    else if (a_is_inf || b_is_inf) begin
-      if (op==3'b010) begin
+    else if (a_is_inf || b_is_inf) begin // si a = inf || b = inf
+      if (op==3'b010) begin // se resta
         take_special = 1'b1; special_res_comb = {sa^sb, 8'hFF, 23'd0};
       end
       else if (op==3'b000 || op==3'b001) begin 
@@ -107,9 +107,9 @@ module fp_core32(
   end
 
   // 3. MODULOS NORMALES
-  wire [31:0] add_res, sub_res, mul_res, div_res;
-  wire [4:0]  add_flg, sub_flg, mul_flg, div_flg;
-  wire        add_v,   sub_v,   mul_v,   div_v;
+  wire [31:0] add_res, sub_res, mul_res, div_res, max_res, min_res;
+  wire [4:0]  add_flg, sub_flg, mul_flg, div_flg, max_flag, min_flag;
+  wire        add_v,   sub_v,   mul_v,   div_v, max_v, min_v;
 
   wire start_normal = start & ~take_special;
 
@@ -117,6 +117,8 @@ module fp_core32(
   fp_addsub_rne u_sub (.clk(clk),.rst(rst),.start(start_normal),.sub(1'b1), .a(a),.b(b),.y(sub_res),.flags(sub_flg),.valid(sub_v));
   fp_mul_rne    u_mul (.clk(clk),.rst(rst),.start(start_normal),           .a(a),.b(b),.y(mul_res),.flags(mul_flg),.valid(mul_v));
   fp_div_rne    u_div (.clk(clk),.rst(rst),.start(start_normal),           .a(a),.b(b),.y(div_res),.flags(div_flg),.valid(div_v));
+  fpu_max    u_max (.clk(clk),.rst(rst),.start(start_normal),           .a(a),.b(b),.y(max_res),.flags(max_flag),.valid(max_v));
+  fpu_min    u_min (.clk(clk),.rst(rst),.start(start_normal),           .a(a),.b(b),.y(min_res),.flags(min_flag),.valid(min_v));
 
   // 4. MUX SALIDA
   reg [31:0] y_r;
@@ -134,6 +136,8 @@ module fp_core32(
           3'b001: begin y_r = sub_res; f_r = sub_flg; v_r = sub_v; end
           3'b010: begin y_r = mul_res; f_r = mul_flg; v_r = mul_v; end
           3'b011: begin y_r = div_res; f_r = div_flg; v_r = div_v; end
+          3'b100: begin y_r = min_res; f_r = min_flag; v_r = min_v; end
+          3'b101: begin y_r = max_res; f_r = max_flag; v_r = max_v; end
           default: begin y_r=32'd0; f_r=5'd0; v_r=1'b0; end
         endcase
     end
