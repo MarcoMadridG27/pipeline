@@ -61,7 +61,10 @@ module datapath(input  clk, reset,
                 
                  
                 // salidas para hazard
-                output FPUValid_out // SALIDA NUEVA hacia Hazard Unit 
+                output FPUValid_out, // SALIDA NUEVA hacia Hazard Unit 
+                
+                input MicroBusy, 
+                input [4:0] MicroRs1, MicroRs2, MicroRd
                 );  // input de controller          
   
   localparam WIDTH = 32; // Define a local parameter for bus width
@@ -112,12 +115,12 @@ module datapath(input  clk, reset,
 
   
       //  Control de stall
-    
+    wire StallFetch_Final = StallF | MicroBusy;
   // next PC logic
   flopr pcreg(
     .clk(clk), 
     .reset(reset),
-    .en(~StallF), 
+    .en(~StallFetch_Final), 
     .d(PCFNext), 
     .q(PCF)
   ); 
@@ -152,11 +155,17 @@ module datapath(input  clk, reset,
    
    assign RdD = InstrD[11:7];
   // register file logic
+  
+  wire [4:0] Rs1D_Real = MicroBusy ? MicroRs1 : InstrD[19:15];
+   wire [4:0] Rs2D_Real = MicroBusy ? MicroRs2 : InstrD[24:20];
+    wire [4:0] RdD_Real  = MicroBusy ? MicroRd  : InstrD[11:7];
+  
+  
   regfile     rf(
     .clk(clk), 
     .we3(RegWriteW), 
-    .a1(InstrD[19:15]), 
-    .a2(InstrD[24:20]), 
+        .a1(Rs1D_Real), // <--- MUX
+        .a2(Rs2D_Real), // <--- MUX
     .a3(RdW),  // input
     .wd3(ResultW), 
     .rd1(RD1D), 
@@ -184,11 +193,11 @@ dff5_datapath dff5(
    .d0(RD1D),
    .d1(RD2D), 
    .d2(PCD),
-   .d3(RdD),
+   .d3(RdD_Real),
    .d4(ImmExtD),
    .d5(PCPlus4D),
-   .d6(Rs1D),
-   .d7(Rs2D),
+   .d6(Rs1D_Real),
+   .d7(Rs2D_Real),
    .d8(InstrD),
    .q0(RD1E),
    .q1(RD2E), 
