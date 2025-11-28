@@ -34,6 +34,8 @@ module fpudec(input [6:0] funct7,
         7'b0000100: FPUControl = 3'b001; // FSUB
         7'b0001000: FPUControl = 3'b010; // FMUL
         7'b0001100: FPUControl = 3'b011; // FDIV
+        7'b1000000: FPUControl = 3'b100; // MIN
+        7'b1100000: FPUControl = 3'b101; // MAX
         default:    FPUStart = 0;
       endcase
     end
