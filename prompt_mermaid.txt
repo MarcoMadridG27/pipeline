@@ -1,0 +1,52 @@
+Actúa como un experto en diagramas Mermaid y documentación técnica. Necesito que generes el código Mermaid para tres diagramas detallados que ilustren la arquitectura de mi procesador RISC-V con acelerador matricial.
+
+Aquí tienes la descripción técnica de los sistemas para que bases tus diagramas en ella:
+
+---
+
+### DIAGRAMA 1: Arquitectura de Alto Nivel (Flowchart)
+**Objetivo:** Mostrar cómo se conectan los módulos principales.
+**Componentes a incluir:**
+1.  **Pipeline Base:** Fetch, Decode, Execute, Memory, Writeback.
+2.  **Controller:** Conectado a Decode, pero también recibiendo señales del Acelerador.
+3.  **Micro-Sequencer (Acelerador):**
+    *   Debe mostrarse como un bloque paralelo al Controller.
+    *   Tiene una flecha de "Control Override" hacia el Controller (señal `micro_busy`).
+    *   Tiene una flecha de "Address Injection" hacia el Datapath (etapa Decode).
+4.  **FPU (Floating Point Unit):**
+    *   Ubicada en la etapa Execute, en paralelo a la ALU.
+    *   Conectada a la Hazard Unit (señales `FPUStart`, `FPUValid`).
+5.  **Hazard Unit:** Conectada a todas las etapas para controlar Stalls y Flushes.
+
+---
+
+### DIAGRAMA 2: Máquina de Estados del Acelerador (State Diagram)
+**Objetivo:** Ilustrar la lógica del `micro_sequencer.v`.
+**Estados a incluir:**
+1.  `IDLE`: Estado inicial. Transición a `LOAD_REGS` si opcode == MATMUL.
+2.  `LOAD_REGS`: Secuencia de carga de configuración (M, K, N, Bases).
+3.  `LOOP_I` y `LOOP_J`: Control de bucles externos.
+4.  `CALC_LOOP` (Agrupa los estados de cálculo):
+    *   `LOAD_A` -> `LOAD_B` -> `MAC` (Multiply-Accumulate) -> `ADD`.
+    *   Debe mostrar el ciclo interno iterando sobre K.
+5.  `SAVE_RES`: Escritura del resultado en memoria.
+6.  `UPDATE`: Actualización de punteros y retorno a los bucles.
+
+---
+
+### DIAGRAMA 3: Datapath Detallado con Inyecciones (Block Diagram)
+**Objetivo:** Mostrar los multiplexores específicos añadidos para el acelerador.
+**Detalles clave:**
+1.  **Etapa Decode:**
+    *   Mostrar el `Register File`.
+    *   Mostrar el MUX de entrada a los registros de pipeline (`RD1`). Este MUX selecciona entre "Dato del Register File" y "MicroAddress" (del acelerador).
+2.  **Etapa Execute:**
+    *   Mostrar la ALU y la FPU en paralelo.
+    *   Mostrar los MUX de Forwarding antes de la ALU/FPU.
+3.  **Etapa Memory:**
+    *   Mostrar el MUX que selecciona el resultado final (`ALUResult` vs `FPUResult`).
+
+---
+
+**Formato de salida:**
+Por favor, proporciona solo el código Mermaid dentro de bloques de código (```mermaid ... ```) para cada uno de los 3 diagramas solicitados. Usa estilos modernos y claros.
