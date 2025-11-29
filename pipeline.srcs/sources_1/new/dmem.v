@@ -1,24 +1,4 @@
 `timescale 1ns / 1ps
-//////////////////////////////////////////////////////////////////////////////////
-// Company: 
-// Engineer: 
-// 
-// Create Date: 14.11.2025 12:25:10
-// Design Name: 
-// Module Name: dmem
-// Project Name: 
-// Target Devices: 
-// Tool Versions: 
-// Description: 
-// 
-// Dependencies: 
-// 
-// Revision:
-// Revision 0.01 - File Created
-// Additional Comments:
-// 
-//////////////////////////////////////////////////////////////////////////////////
-
 
 module dmem(input  clk, we,
             input  [31:0] a, wd,
@@ -30,5 +10,12 @@ module dmem(input  clk, we,
 
   always @(posedge clk) begin 
     if (we) RAM[a[31:2]] <= wd; 
+  end
+
+  initial begin
+      // Inicializar memoria de datos con matrices de prueba
+      // Si el archivo no existe, no pasa nada (o warning)
+      $readmemh("dmem_init.txt", RAM);
+      $display("DMEM: Loaded dmem_init.txt. RAM[0]=%h, RAM[16]=%h", RAM[0], RAM[16]);
   end
 endmodule

@@ -1,23 +1,5 @@
 `timescale 1ns / 1ps
-//////////////////////////////////////////////////////////////////////////////////
-// Company: 
-// Engineer: 
-// 
-// Create Date: 14.11.2025 11:43:37
-// Design Name: 
-// Module Name: controller
-// Project Name: 
-// Target Devices: 
-// Tool Versions: 
-// Description: 
-// 
-// Dependencies: 
-// 
-// Revision:
-// Revision 0.01 - File Created
-// Additional Comments:
-// 
-//////////////////////////////////////////////////////////////////////////////////
+
 module controller(
                     input clk,
                     input reset,
@@ -41,9 +23,13 @@ module controller(
                   output FPUStartE,
                   output [2:0] FPUControlE,
                       input StallE, // NUEVO: Para pausar Decode->Execute
+                      input StallD, // NUEVO: Para pausar Fetch->Decode (y MicroSequencer)
                     input FlushM, // NUEVO: Para limpiar Execute->Memory
                   output MicroBusy_out,
-                    output [4:0] MicroRs1, MicroRs2, MicroRd
+                    output [4:0] MicroRs1, MicroRs2, MicroRd,
+                    output MicroAddrSel,
+                    output [31:0] MicroAddress,
+                    input [31:0] ReadData1, ReadData2 // NUEVO: Datos leídos del RF
                   );
   
   wire [1:0] ALUOp; 
@@ -78,13 +64,15 @@ module controller(
     wire RegWriteD_norm, MemWriteD_norm, ALUSrcD_norm, FPUStartD_norm;
     wire [2:0] ALUControlD_norm, FPUControlD_norm;
     wire [1:0] ResultSrcD_norm;
-    
+    wire BranchD_norm, JumpD_norm;
     
     // 2. Instancia del Micro Sequencer
     wire u_busy, u_RegWrite, u_MemWrite, u_ALUSrc, u_FPUStart;
     wire [2:0] u_ALUControl, u_FPUControl;
     wire [1:0] u_ResultSrc;
     wire [4:0] u_Rs1, u_Rs2, u_Rd;
+    wire u_AddrSel;
+    wire [31:0] u_Address_Injection;
     
     micro_sequencer u_seq (
         .clk(clk), .reset(reset),
@@ -97,7 +85,13 @@ module controller(
         .u_ALUControl(u_ALUControl),
         .u_FPUControl(u_FPUControl),
         .u_ResultSrc(u_ResultSrc),
-        .u_Rs1(u_Rs1), .u_Rs2(u_Rs2), .u_Rd(u_Rd)
+        .u_Rs1(u_Rs1), .u_Rs2(u_Rs2), .u_Rd(u_Rd),
+        .u_AddrSel(u_AddrSel),
+        .u_Address_Injection(u_Address_Injection),
+        .StallE(StallE),
+        .StallD(StallD),
+        .reg_val1(ReadData1), // Conectar datos leídos
+        .reg_val2(ReadData2)
     );
     
   maindec md(
@@ -109,7 +103,7 @@ module controller(
     .ALUSrc(ALUSrcD_norm),  // out
 
     .Jump(JumpD_norm), // out
-    .ImmSrc(ImmSrcD_norm),  // out
+    .ImmSrc(ImmSrcD),  // out
     .ALUOp(ALUOp) // hacia aludec
   ); 
 
@@ -118,7 +112,7 @@ module controller(
     .funct3(funct3), 
     .funct7b5(funct7[5]), 
     .ALUOp(ALUOp), 
-    .ALUControl(ALUControlD) // out 
+    .ALUControl(ALUControlD_norm) // out 
   ); 
   
   // INSTANCIA DEL DECODIFICADOR FPU (NUEVO)
@@ -135,14 +129,14 @@ dff1_controller dff1(
   .reset(reset),
   .clr(FlushE),
   .en(~StallE),
-  .d0(RegWriteD_norm),
-  .d1(ResultSrcD_norm),
-  .d2(MemWriteD_norm),
+  .d0(RegWriteD),
+  .d1(ResultSrcD),
+  .d2(MemWriteD),
   .d3(JumpD),
   .d4(BranchD),
-  .d5(ALUControlD_norm),
-  .d6(ALUSrcD_norm),
-  .d7(FPUStartD_norm), .d8(FPUControlD_norm), // FPU 
+  .d5(ALUControlD),
+  .d6(ALUSrcD),
+  .d7(FPUStartD), .d8(FPUControlD), // FPU 
   
   .q0(RegWriteE),
   .q1(ResultSrcE),
@@ -190,15 +184,28 @@ dff1_controller dff1(
  
  assign RegWriteD = u_busy ? u_RegWrite : RegWriteD_norm;
     assign MemWriteD = u_busy ? u_MemWrite : MemWriteD_norm;
-    assign ALUSrcD   = u_busy ? u_ALUSrc   : ALUSrcD_norm;
+    assign ALUSrcD   = u_busy ? u_ALUSrc    : ALUSrcD_norm;
     assign FPUStartD = u_busy ? u_FPUStart : FPUStartD_norm;
     assign ALUControlD = u_busy ? u_ALUControl : ALUControlD_norm;
     assign FPUControlD = u_busy ? u_FPUControl : FPUControlD_norm;
     assign ResultSrcD  = u_busy ? u_ResultSrc  : ResultSrcD_norm;
+    
+    // FIX: Assign BranchD and JumpD
+    assign BranchD = u_busy ? 1'b0 : BranchD_norm;
+    assign JumpD   = u_busy ? 1'b0 : JumpD_norm;
 
     // 4. Salidas para el Datapath
     assign MicroBusy_out = u_busy;
     assign MicroRs1 = u_Rs1;
     assign MicroRs2 = u_Rs2;
     assign MicroRd  = u_Rd;
+    assign MicroAddrSel = u_AddrSel;
+    assign MicroAddress = u_Address_Injection;
+    
+    // DEBUG
+    always @(posedge clk) begin
+        if (u_busy && (u_MemWrite || MemWriteD || MemWriteE || MemWriteM))
+             $display("Time=%0t | Controller MemWrite: u_MW=%b D=%b E=%b M=%b | State=%b", 
+                      $time, u_MemWrite, MemWriteD, MemWriteE, MemWriteM, u_busy);
+    end
 endmodule

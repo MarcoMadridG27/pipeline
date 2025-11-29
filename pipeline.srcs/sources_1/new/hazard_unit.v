@@ -1,24 +1,4 @@
 `timescale 1ns / 1ps
-//////////////////////////////////////////////////////////////////////////////////
-// Company: 
-// Engineer: 
-// 
-// Create Date: 19.11.2025 17:37:48
-// Design Name: 
-// Module Name: hazard_unit
-// Project Name: 
-// Target Devices: 
-// Tool Versions: 
-// Description: 
-// 
-// Dependencies: 
-// 
-// Revision:
-// Revision 0.01 - File Created
-// Additional Comments:
-// 
-//////////////////////////////////////////////////////////////////////////////////
-
 
 module hazard_unit(input [4:0] Rs1E, // salida para imem
                    input  [4:0] Rs2E, // instruc de imem
@@ -84,6 +64,13 @@ module hazard_unit(input [4:0] Rs1E, // salida para imem
         FlushD = PCSrcE;
         FlushE = lwStall | PCSrcE;
         FlushM = fpuStall;
+    end
+    
+    // DEBUG
+    always @(StallF, StallD, StallE, lwStall, fpuStall, FPUStartE, FPUValid, Rs1D, RdE, ResultSrcE0) begin
+        if ($time > 0)
+            $display("Time=%0t | StallF=%b StallD=%b StallE=%b | lwStall=%b fpuStall=%b | FPUStartE=%b FPUValid=%b | Rs1D=%h RdE=%h ResSrcE0=%b", 
+                     $time, StallF, StallD, StallE, lwStall, fpuStall, FPUStartE, FPUValid, Rs1D, RdE, ResultSrcE0);
     end
     
 endmodule

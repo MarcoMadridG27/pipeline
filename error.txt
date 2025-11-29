@@ -1,0 +1,20 @@
+Starting static elaboration
+Pass Through NonSizing Optimizer
+ERROR: [VRFC 10-3180] cannot find port 'q8' on this module [C:/Users/ASUS/project_9/project_9.srcs/sources_1/new/datapath.v:177]
+ERROR: [VRFC 10-3180] cannot find port 'q7' on this module [C:/Users/ASUS/project_9/project_9.srcs/sources_1/new/datapath.v:176]
+ERROR: [VRFC 10-3180] cannot find port 'q6' on this module [C:/Users/ASUS/project_9/project_9.srcs/sources_1/new/datapath.v:175]
+ERROR: [VRFC 10-3180] cannot find port 'q5' on this module [C:/Users/ASUS/project_9/project_9.srcs/sources_1/new/datapath.v:174]
+ERROR: [VRFC 10-3180] cannot find port 'q4' on this module [C:/Users/ASUS/project_9/project_9.srcs/sources_1/new/datapath.v:173]
+ERROR: [VRFC 10-3180] cannot find port 'q3' on this module [C:/Users/ASUS/project_9/project_9.srcs/sources_1/new/datapath.v:172]
+ERROR: [VRFC 10-3180] cannot find port 'q2' on this module [C:/Users/ASUS/project_9/project_9.srcs/sources_1/new/datapath.v:171]
+ERROR: [VRFC 10-3180] cannot find port 'q1' on this module [C:/Users/ASUS/project_9/project_9.srcs/sources_1/new/datapath.v:170]
+ERROR: [VRFC 10-3180] cannot find port 'q0' on this module [C:/Users/ASUS/project_9/project_9.srcs/sources_1/new/datapath.v:169]
+ERROR: [VRFC 10-3180] cannot find port 'd8' on this module [C:/Users/ASUS/project_9/project_9.srcs/sources_1/new/datapath.v:168]
+ERROR: [VRFC 10-3180] cannot find port 'd7' on this module [C:/Users/ASUS/project_9/project_9.srcs/sources_1/new/datapath.v:167]
+ERROR: [VRFC 10-3180] cannot find port 'd6' on this module [C:/Users/ASUS/project_9/project_9.srcs/sources_1/new/datapath.v:166]
+ERROR: [VRFC 10-3180] cannot find port 'd5' on this module [C:/Users/ASUS/project_9/project_9.srcs/sources_1/new/datapath.v:165]
+ERROR: [VRFC 10-3180] cannot find port 'd4' on this module [C:/Users/ASUS/project_9/project_9.srcs/sources_1/new/datapath.v:164]
+ERROR: [VRFC 10-3180] cannot find port 'd3' on this module [C:/Users/ASUS/project_9/project_9.srcs/sources_1/new/datapath.v:163]
+ERROR: [VRFC 10-3180] cannot find port 'd2' on this module [C:/Users/ASUS/project_9/project_9.srcs/sources_1/new/datapath.v:162]
+ERROR: [VRFC 10-3180] cannot find port 'd1' on this module [C:/Users/ASUS/project_9/project_9.srcs/sources_1/new/datapath.v:161]
+ERROR: [XSIM 43-3322] Static elaboration of top level Verilog design unit(s) in library work failed.

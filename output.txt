@@ -1,0 +1,34 @@
+--- Verificando Resultados de MatMul ---
+Mem[32] = 40800000 (Esperado: 40800000 -> 4.0)
+OK
+Mem[33] = 40800000 (Esperado: 40800000 -> 4.0)
+OK
+Mem[34] = 40800000 (Esperado: 40800000 -> 4.0)
+OK
+Mem[35] = 40800000 (Esperado: 40800000 -> 4.0)
+OK
+Mem[36] = 40800000 (Esperado: 40800000 -> 4.0)
+OK
+Mem[37] = 40800000 (Esperado: 40800000 -> 4.0)
+OK
+Mem[38] = 40800000 (Esperado: 40800000 -> 4.0)
+OK
+Mem[39] = 40800000 (Esperado: 40800000 -> 4.0)
+OK
+Mem[40] = 40800000 (Esperado: 40800000 -> 4.0)
+OK
+Mem[41] = 40800000 (Esperado: 40800000 -> 4.0)
+OK
+Mem[42] = 40800000 (Esperado: 40800000 -> 4.0)
+OK
+Mem[43] = 40800000 (Esperado: 40800000 -> 4.0)
+OK
+Mem[44] = 40800000 (Esperado: 40800000 -> 4.0)
+OK
+Mem[45] = 40800000 (Esperado: 40800000 -> 4.0)
+OK
+Mem[46] = 40800000 (Esperado: 40800000 -> 4.0)
+OK
+Mem[47] = 40800000 (Esperado: 40800000 -> 4.0)
+OK
+--- Fin de la Simulación ---

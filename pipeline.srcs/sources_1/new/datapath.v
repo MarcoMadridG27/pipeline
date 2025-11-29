@@ -1,23 +1,4 @@
 `timescale 1ns / 1ps
-//////////////////////////////////////////////////////////////////////////////////
-// Company: 
-// Engineer: 
-// 
-// Create Date: 14.11.2025 11:47:59
-// Design Name: 
-// Module Name: datapath
-// Project Name: 
-// Target Devices: 
-// Tool Versions: 
-// Description: 
-// 
-// Dependencies: 
-// 
-// Revision:
-// Revision 0.01 - File Created
-// Additional Comments:
-// 
-//////////////////////////////////////////////////////////////////////////////////
 
 module datapath(input  clk, reset,
                 // fetch
@@ -57,14 +38,19 @@ module datapath(input  clk, reset,
                 input FlushD, FlushE, FlushM,
                 /// STALL
                 input StallF,StallD,StallE,
-                output [4:0] Rs1D,Rs2D, // no era necesario ( tal vez)
-                
+                output [4:0] Rs1D,Rs2D, 
+                output [4:0] RdE,
                  
                 // salidas para hazard
-                output FPUValid_out, // SALIDA NUEVA hacia Hazard Unit 
+                output FPUValid_out, 
                 
                 input MicroBusy, 
-                input [4:0] MicroRs1, MicroRs2, MicroRd
+                input [4:0] MicroRs1, MicroRs2, MicroRd,
+                input MicroAddrSel,
+                input [31:0] MicroAddress,
+                
+                // Nuevos outputs para leer registros desde el controller
+                output [31:0] RD1D_out, RD2D_out
                 );  // input de controller          
   
   localparam WIDTH = 32; // Define a local parameter for bus width
@@ -89,7 +75,7 @@ module datapath(input  clk, reset,
    wire [31:0] WriteDataE;
    wire [31:0] PCE;
    wire [31:0] ImmExtE;
-   wire [4:0] RdE;
+
    wire [31:0] PCPlus4E;
    wire [31:0] PCTargetE;
    wire [31:0] InstrE; // Necesario recibirlo de dff5
@@ -160,13 +146,12 @@ module datapath(input  clk, reset,
    wire [4:0] Rs2D_Real = MicroBusy ? MicroRs2 : InstrD[24:20];
     wire [4:0] RdD_Real  = MicroBusy ? MicroRd  : InstrD[11:7];
   
-  
   regfile     rf(
     .clk(clk), 
     .we3(RegWriteW), 
-        .a1(Rs1D_Real), // <--- MUX
-        .a2(Rs2D_Real), // <--- MUX
-    .a3(RdW),  // input
+    .a1(Rs1D_Real), 
+    .a2(Rs2D_Real), 
+    .a3(RdW), 
     .wd3(ResultW), 
     .rd1(RD1D), 
     .rd2(RD2D)
@@ -178,20 +163,22 @@ module datapath(input  clk, reset,
     .immext(ImmExtD)
   ); 
   
-      // RS1D RS2D
-  // wire [4:0] Rs1D;
-   //wire [4:0] Rs2D;
-   
-   assign Rs1D = InstrD[19:15];
-   assign Rs2D = InstrD[24:20];
+   assign Rs1D = Rs1D_Real;
+   assign Rs2D = Rs2D_Real;
 
-dff5_datapath dff5(
+   // INYECCION DE DIRECCION MATMUL (MOVIDO A DECODE)
+   // Si MicroAddrSel está activo, inyectamos la dirección en RD1D.
+   // RD2D se deja pasar tal cual (para STORE data).
+   wire [31:0] RD1D_Muxed = (MicroBusy && MicroAddrSel) ? MicroAddress : RD1D;
+   // wire [31:0] RD2D_Muxed = RD2D; // No necesitamos mux para RD2D, pasa directo.
+
+   dff5_datapath dff5(
    .clk(clk),
    .reset(reset),
-   .clr(FlushE),        // ✅ Clear síncrono
-   .en(~StallE),           // ✅ Siempre habilitado (no hay stall aquí)
-   .d0(RD1D),
-   .d1(RD2D), 
+   .clr(FlushE),
+   .en(~StallE),
+   .d0(RD1D_Muxed), // Usar Muxed
+   .d1(RD2D),       // Usar RD2D directo
    .d2(PCD),
    .d3(RdD_Real),
    .d4(ImmExtD),
@@ -201,24 +188,28 @@ dff5_datapath dff5(
    .d8(InstrD),
    .q0(RD1E),
    .q1(RD2E), 
-   .q2(PCE),            // ✅ Ahora PCE debería funcionar
+   .q2(PCE),
    .q3(RdE),
    .q4(ImmExtE),
    .q5(PCPlus4E),
    .q6(Rs1E),
    .q7(Rs2E),
    .q8(InstrE)
-);
+   );
+
    // execute
+   wire [31:0] SrcAE_Normal;
    mux3 #(WIDTH) mux_forwardAE(
    .d0(RD1E),
    .d1(ResultW),
    .d2(ALUResultM),
    .s(ForwardAE),
-   .y(SrcAE)
+   .y(SrcAE_Normal)
    );
    
-   
+   // INYECCION ELIMINADA (Ya se hizo en Decode)
+   assign SrcAE = SrcAE_Normal;
+
    mux3 #(WIDTH) mux_forwardBE(
    .d0(RD2E),
    .d1(ResultW),
@@ -228,12 +219,16 @@ dff5_datapath dff5(
    );
   
   // ALU logic
+  wire [31:0] SrcBE_Normal;
   mux2 #(WIDTH)  srcbmux(
     .d0(WriteDataE), 
     .d1(ImmExtE), 
     .s(ALUSrcE), 
-    .y(SrcBE)
+    .y(SrcBE_Normal)
   ); 
+  
+  // INYECCION ELIMINADA (Ya se hizo en Decode)
+  assign SrcBE = SrcBE_Normal;
 
   alu         alu(
     .a(SrcAE), 
@@ -321,5 +316,7 @@ always @(posedge clk) begin
              $time, reset, FlushE, PCD, PCE);
 end
 // =================
+assign RD1D_out = RD1D;
+assign RD2D_out = RD2D;
  
 endmodule

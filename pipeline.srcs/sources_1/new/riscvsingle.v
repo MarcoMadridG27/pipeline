@@ -1,23 +1,4 @@
 `timescale 1ns / 1ps
-//////////////////////////////////////////////////////////////////////////////////
-// Company: 
-// Engineer: 
-// 
-// Create Date: 14.11.2025 11:38:55
-// Design Name: 
-// Module Name: riscvsingle
-// Project Name: 
-// Target Devices: 
-// Tool Versions: 
-// Description: 
-// 
-// Dependencies: 
-// 
-// Revision:
-// Revision 0.01 - File Created
-// Additional Comments:
-// 
-//////////////////////////////////////////////////////////////////////////////////
 
 module riscvsingle(input  clk, reset,
                    output [31:0] PCF, // salida para imem
@@ -31,8 +12,8 @@ module riscvsingle(input  clk, reset,
   wire [31:0] ALUResultM; 
   
   wire       ALUSrcE, RegWriteW, RegWriteM, ZeroE; 
- wire [1:0] ResultSrcW, ImmSrcD; 
-   wire [2:0] ALUControlE; 
+  wire [1:0] ResultSrcW, ImmSrcD; 
+  wire [2:0] ALUControlE; 
   wire       PCSrcE; 
   wire [31:0] InstrD;
   wire [4:0] Rs1E,Rs2E,RdM,RdW;
@@ -43,17 +24,23 @@ module riscvsingle(input  clk, reset,
   wire [4:0] Rs1D,Rs2D,RdE;
   wire FlushE;
   wire [1:0] ResultSrcE;
-  wire StallD;
   
   // flush
-  wire PCSrcE;
   wire FlushD;
   
-  
   wire FPUStartE;        // Señal de inicio para la FPU
-wire [2:0] FPUControlE; // Señales de control (operación) para la FPU
-// Nuevos cables de control
-wire StallE, FlushM, FPUValid;
+  wire [2:0] FPUControlE; // Señales de control (operación) para la FPU
+  // Nuevos cables de control
+  wire StallE, FlushM, FPUValid;
+  // Cables para MATMUL
+  wire MicroBusy;
+  wire [4:0] MicroRs1, MicroRs2, MicroRd;
+  wire MicroAddrSel;
+  wire [31:0] MicroAddress;
+
+  // Cables para pasar datos de registros al controller
+  wire [31:0] RD1D_to_ctrl, RD2D_to_ctrl;
+
   // DataAdr is connected to ALUResult
   assign DataAdrM = ALUResultM;
     
@@ -62,7 +49,7 @@ wire StallE, FlushM, FPUValid;
     .reset(reset),
     .op(InstrD[6:0]),  // ibput
     .funct3(InstrD[14:12]),  // inpput 
-     // input 
+    .funct7(InstrD[31:25]), // IMPORTANTE: La FPU necesita todo el funct7
     .ZeroE(ZeroE), // input
     .ResultSrcW(ResultSrcW), // output
     .MemWriteM(MemWriteM), // output  
@@ -75,30 +62,33 @@ wire StallE, FlushM, FPUValid;
     .RegWriteM(RegWriteM),
     // stall
     .ResultSrcE(ResultSrcE),
+    .FlushE(FlushE),
+    
+    // NUEVOS OUTPUTS HACIA DATAPATH
+    .FPUStartE(FPUStartE),
+    .FPUControlE(FPUControlE),
     .StallE(StallE), // Entrada
+    .StallD(StallD), // Entrada (Conectado!)
     .FlushM(FlushM), // Entrada
     
-    // flush
-    // pcsrc ya lo botaba
-.FlushE(FlushE),
-
-// para fpu
-.funct7(InstrD[31:25]), // IMPORTANTE: La FPU necesita todo el funct7, no solo el bit 30
-.FPUStartE(FPUStartE),       // Nueva conexión
-.FPUControlE(FPUControlE)    // Nueva conexión
+    // MATMUL
+    .MicroBusy_out(MicroBusy),
+    .MicroRs1(MicroRs1), .MicroRs2(MicroRs2), .MicroRd(MicroRd),
+    .MicroAddrSel(MicroAddrSel),
+    .MicroAddress(MicroAddress),
+    .ReadData1(RD1D_to_ctrl), // Conectar
+    .ReadData2(RD2D_to_ctrl)  // Conectar
   ); 
   
- 
-  
-  hazard_unit hu(  // ✓ Agregado nombre de instancia
-    .Rs1E(Rs1E),       // ✓ Conectado
-    .Rs2E(Rs2E),       // ✓ Conectado
-    .RdM(RdM),         // ✓ Conectado
-    .RdW(RdW),         // ✓ Conectado
-    .RegWriteM(RegWriteM),  // ✓ Conectado
-    .RegWriteW(RegWriteW),  // ✓ Conectado
-    .ForwardAE(ForwardAE),  // ✓ Conectado
-    .ForwardBE(ForwardBE),   // ✓ Conectado
+  hazard_unit hu(
+    .Rs1E(Rs1E),
+    .Rs2E(Rs2E),
+    .RdM(RdM),
+    .RdW(RdW),
+    .RegWriteM(RegWriteM),
+    .RegWriteW(RegWriteW),
+    .ForwardAE(ForwardAE),
+    .ForwardBE(ForwardBE),
     // nuevos cables para flush
     .PCSrcE(PCSrcE),
     .FlushD(FlushD),
@@ -117,7 +107,6 @@ wire StallE, FlushM, FPUValid;
     .FlushM(FlushM)       // Manda flush
   );
   
-
   datapath dp(
     .clk(clk), 
     .reset(reset), 
@@ -142,7 +131,6 @@ wire StallE, FlushM, FPUValid;
     .RdM(RdM),
     .RdW(RdW),
     // STALL  y FLUSH
-    // input desde hazar
     .StallF(StallF),
     .StallE(StallE),
     .StallD(StallD),
@@ -155,7 +143,16 @@ wire StallE, FlushM, FPUValid;
     // CONEXIONES NUEVAS
     .FPUStartE(FPUStartE),
     .FPUControlE(FPUControlE),
-      .FPUValid_out(FPUValid)
+    .FPUValid_out(FPUValid),
+      
+    // MATMUL
+    .MicroBusy(MicroBusy),
+    .MicroRs1(MicroRs1), .MicroRs2(MicroRs2), .MicroRd(MicroRd),
+    .MicroAddrSel(MicroAddrSel),
+    .MicroAddress(MicroAddress),
+    .RdE(RdE),
+    .RD1D_out(RD1D_to_ctrl), // Conectar
+    .RD2D_out(RD2D_to_ctrl)  // Conectar
   ); 
   
 endmodule
